@@ -95,3 +95,23 @@ export function toBinaryString(value: number, bits: number): string {
   if (bits <= 0) return '0';
   return (value >>> 0).toString(2).padStart(bits, '0');
 }
+
+export function generateTestCaseSequence(
+  type: TestCaseType,
+  numCacheBlocks: number,
+  seed: number = 42,
+  randomMode: 'full-1024' | 'working-set-locality' = 'full-1024'
+): number[] {
+  const n = Math.max(4, numCacheBlocks);
+
+  if (type === 'sequential') {
+    const limit = 2 * n;
+    const onePass: number[] = [];
+    for (let i = 0; i <= limit; i++) {
+      onePass.push(i % 1024);
+    }
+    return [...onePass, ...onePass];
+  }
+
+  return [0, 1, 2, 3, 4, 5, 6, 7];
+}
