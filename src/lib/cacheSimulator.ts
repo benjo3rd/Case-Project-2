@@ -1,0 +1,97 @@
+export type ReplacementPolicy = 'LRU' | 'MRU';
+export type ReadPolicy = 'non-load-through' | 'load-through';
+export type TestCaseType = 'sequential' | 'mid-repeat' | 'random' | 'custom';
+export type TimingFormulaVariant = 'single-tc' | 'double-tc';
+
+export interface SimulationParams {
+  blockSizeWords: number;
+  numCacheBlocks: number;
+  mainMemoryBlocks: number;
+  ways: number;
+  readPolicy: ReadPolicy;
+  cacheAccessTimeNs: number;
+  memoryAccessTimeNs: number;
+  timingVariant: TimingFormulaVariant;
+}
+
+export interface CacheWayState {
+  wayIndex: number;
+  valid: boolean;
+  blockNumber: number | null;
+  tag: number | null;
+  tagBinary: string;
+  wordRange: string;
+  lastUsedStep: number | null;
+  loadedAtStep: number | null;
+  accessCountInSlot: number;
+  recencyRank: number | null;
+  isLruVictimNext: boolean;
+  isMruVictimNext: boolean;
+}
+
+export interface CacheSetState {
+  setIndex: number;
+  setBinary: string;
+  ways: CacheWayState[];
+}
+
+export interface TraceStepSnapshot {
+  stepNumber: number;
+  blockNumber: number;
+  setIndex: number;
+  setBinary: string;
+  tag: number;
+  tagBinary: string;
+  wordOffsetBits: number;
+  addressBreakdownBinary: string;
+  wayIndex: number;
+  isHit: boolean;
+  isColdMiss: boolean;
+  evictedBlock: number | null;
+  evictedTag: number | null;
+  reason: string;
+  stepAccessTimeNs: number;
+  cumulativeHits: number;
+  cumulativeMisses: number;
+  cumulativeHitRate: number;
+  cumulativeTimeNs: number;
+  setsSnapshot: CacheSetState[];
+}
+
+export interface PolicySimulationResult {
+  policy: ReplacementPolicy;
+  params: SimulationParams;
+  effectiveWays: number;
+  numSets: number;
+  tagBits: number;
+  setBits: number;
+  wordBits: number;
+  steps: TraceStepSnapshot[];
+  finalSets: CacheSetState[];
+  stats: {
+    totalAccesses: number;
+    hitCount: number;
+    missCount: number;
+    coldMissCount: number;
+    conflictMissCount: number;
+    hitRatePercent: number;
+    missRatePercent: number;
+    hitTimeNs: number;
+    missTimeNs: number;
+    amatNs: number;
+    totalAccessTimeNs: number;
+    amatFormulaString: string;
+    totalTimeFormulaString: string;
+  };
+}
+
+export interface DualSimulationComparison {
+  sequence: number[];
+  lru: PolicySimulationResult;
+  mru: PolicySimulationResult;
+}
+
+export function toBinaryString(value: number, bits: number): string {
+  if (bits <= 0) return '0';
+  return (value >>> 0).toString(2).padStart(bits, '0');
+}
