@@ -113,5 +113,38 @@ export function generateTestCaseSequence(
     return [...onePass, ...onePass];
   }
 
+  if (type === 'mid-repeat') {
+    const firstHalf: number[] = [];
+    for (let i = 0; i < n; i++) firstHalf.push(i % 1024);
+
+    const full2n: number[] = [];
+    for (let i = 0; i < 2 * n; i++) full2n.push(i % 1024);
+
+    return [...firstHalf, ...full2n, ...full2n];
+  }
+
+  if (type === 'random') {
+    let a = seed >>> 0;
+    const nextRand = () => {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const seq: number[] = [];
+    const count = 32;
+    if (randomMode === 'full-1024') {
+      for (let i = 0; i < count; i++) {
+        seq.push(Math.floor(nextRand() * 1024));
+      }
+    } else {
+      for (let i = 0; i < count; i++) {
+        seq.push(Math.floor(nextRand() * 1024));
+      }
+    }
+    return seq;
+  }
+
   return [0, 1, 2, 3, 4, 5, 6, 7];
 }
