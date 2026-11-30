@@ -107,7 +107,7 @@ export function generateTestCaseSequence(
   if (type === 'sequential') {
     const limit = 2 * n;
     const onePass: number[] = [];
-    for (let i = 0; i <= limit; i++) {
+    for (let i = 0; i < limit; i++) {
       onePass.push(i % 1024);
     }
     return [...onePass, ...onePass];
