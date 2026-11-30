@@ -120,6 +120,7 @@ export function generateTestCaseSequence(
     const full2n: number[] = [];
     for (let i = 0; i < 2 * n; i++) full2n.push(i % 1024);
 
+    // TODO: reverse pattern still needs to be added
     return [...firstHalf, ...full2n, ...full2n];
   }
 
@@ -147,4 +148,30 @@ export function generateTestCaseSequence(
   }
 
   return [0, 1, 2, 3, 4, 5, 6, 7];
+}
+
+export function computeTimings(params: SimulationParams): {
+  hitTimeNs: number;
+  missTimeNs: number;
+  hitFormulaDesc: string;
+  missFormulaDesc: string;
+} {
+  const Tc = params.cacheAccessTimeNs;
+  const Tm = params.memoryAccessTimeNs;
+
+  const hitTimeNs = Tc;
+  const hitFormulaDesc = `Tc = ${Tc} ns`;
+
+  let missTimeNs = Tc + Tm;
+  let missFormulaDesc = `Tc + Tm = ${Tc} + ${Tm} = ${missTimeNs} ns`;
+
+  if (params.readPolicy === 'load-through') {
+    missTimeNs = Tc + Tm;
+    missFormulaDesc = `Tc + Tm = ${Tc} + ${Tm} = ${missTimeNs} ns`;
+  } else {
+    missTimeNs = Tc + Tm;
+    missFormulaDesc = `Tc + Tm = ${Tc} + ${Tm} = ${missTimeNs} ns`;
+  }
+
+  return { hitTimeNs, missTimeNs, hitFormulaDesc, missFormulaDesc };
 }
