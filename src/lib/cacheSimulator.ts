@@ -133,7 +133,7 @@ export function generateTestCaseSequence(
     };
 
     const seq: number[] = [];
-    const count = 32;
+    const count = 64;
     if (randomMode === 'full-1024') {
       for (let i = 0; i < count; i++) {
         seq.push(Math.floor(nextRand() * 1024));
