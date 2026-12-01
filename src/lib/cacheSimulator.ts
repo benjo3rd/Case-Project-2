@@ -279,6 +279,7 @@ export function simulateCachePolicy(
       isHit = true;
       hitCount++;
       targetWayIndex = hitWay.wayIndex;
+      hitWay.lastUsedStep = stepNumber;
       hitWay.accessCountInSlot += 1;
       reason = `Cache HIT in Set ${setIndex}, Way ${targetWayIndex} (Block ${blockNumber}, Tag ${tagBinary}).`;
     } else {
