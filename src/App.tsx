@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  CacheSetState,
   ReadPolicy,
+  SimulationParams,
   TestCaseType,
   generateTestCaseSequence,
+  runDualSimulation,
 } from './lib/cacheSimulator';
 
 export default function App() {
@@ -12,9 +15,28 @@ export default function App() {
   const [testCase, setTestCase] = useState<TestCaseType>('sequential');
   const [randomSeed, setRandomSeed] = useState<number>(1);
 
+  const params: SimulationParams = useMemo(
+    () => ({
+      blockSizeWords,
+      numCacheBlocks,
+      mainMemoryBlocks: 1024,
+      ways: 8,
+      readPolicy,
+      cacheAccessTimeNs: 1,
+      memoryAccessTimeNs: 10,
+      timingVariant: 'single-tc',
+    }),
+    [blockSizeWords, numCacheBlocks, readPolicy]
+  );
+
   const sequence = useMemo(
     () => generateTestCaseSequence(testCase, numCacheBlocks, randomSeed, 'full-1024'),
     [testCase, numCacheBlocks, randomSeed]
+  );
+
+  const simulation = useMemo(
+    () => runDualSimulation(sequence, params),
+    [sequence, params]
   );
 
   return (
@@ -80,6 +102,43 @@ export default function App() {
       <p>
         <b>Block Access Sequence ({sequence.length} accesses):</b> {sequence.join(', ')}
       </p>
+
+      <hr />
+
+      <h2>Visual Snapshot of Cache Memory State</h2>
+      <h3>8-Way BSA + LRU</h3>
+      <BareCacheTable sets={simulation.lru.finalSets} />
     </div>
+  );
+}
+
+function BareCacheTable({ sets }: { sets: CacheSetState[] }) {
+  const numWays = sets[0]?.ways.length ?? 8;
+
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Set</th>
+          {Array.from({ length: numWays }, (_, wIdx) => (
+            <th key={wIdx}>Way {wIdx}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {sets.map((set) => (
+          <tr key={set.setIndex}>
+            <td>
+              <b>Set {set.setIndex}</b>
+            </td>
+            {set.ways.map((way) => (
+              <td key={way.wayIndex}>
+                {way.valid ? `Block ${way.blockNumber} (step ${way.lastUsedStep})` : '-'}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
