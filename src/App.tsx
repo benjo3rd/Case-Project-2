@@ -108,6 +108,9 @@ export default function App() {
       <h2>Visual Snapshot of Cache Memory State</h2>
       <h3>8-Way BSA + LRU</h3>
       <BareCacheTable sets={simulation.lru.finalSets} />
+
+      <h3>8-Way BSA + MRU</h3>
+      <BareCacheTable sets={simulation.mru.finalSets} />
     </div>
   );
 }
