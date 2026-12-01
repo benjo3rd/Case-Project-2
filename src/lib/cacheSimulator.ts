@@ -120,8 +120,17 @@ export function generateTestCaseSequence(
     const full2n: number[] = [];
     for (let i = 0; i < 2 * n; i++) full2n.push(i % 1024);
 
-    // TODO: reverse pattern still needs to be added
-    return [...firstHalf, ...full2n, ...full2n];
+    const revFirstHalf = [...firstHalf].reverse();
+    const revFull2n = [...full2n].reverse();
+
+    return [
+      ...firstHalf,
+      ...full2n,
+      ...full2n,
+      ...revFirstHalf,
+      ...revFull2n,
+      ...revFull2n,
+    ];
   }
 
   if (type === 'random') {
