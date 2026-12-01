@@ -313,7 +313,7 @@ export function simulateCachePolicy(
           }
         } else {
           for (const w of setObj.ways) {
-            if ((w.lastUsedStep as number) < (victimWay.lastUsedStep as number)) {
+            if ((w.lastUsedStep as number) > (victimWay.lastUsedStep as number)) {
               victimWay = w;
             }
           }
