@@ -97,6 +97,14 @@ export default function App() {
             <option value="random">c. Random sequence (64 blocks)</option>
           </select>
         </label>
+        {testCase === 'random' && (
+          <>
+            {' '}
+            <button type="button" onClick={() => setRandomSeed((s) => s + 1)}>
+              New Random Sequence
+            </button>
+          </>
+        )}
       </p>
 
       <p>
