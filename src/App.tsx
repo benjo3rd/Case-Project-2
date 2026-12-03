@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CacheSetState,
   ReadPolicy,
   SimulationParams,
   TestCaseType,
+  TraceStepSnapshot,
   generateTestCaseSequence,
   runDualSimulation,
 } from './lib/cacheSimulator';
@@ -14,6 +15,10 @@ export default function App() {
   const [readPolicy, setReadPolicy] = useState<ReadPolicy>('non-load-through');
   const [testCase, setTestCase] = useState<TestCaseType>('sequential');
   const [randomSeed, setRandomSeed] = useState<number>(1);
+
+  const [viewMode, setViewMode] = useState<'step' | 'final'>('final');
+  const [stepIndex, setStepIndex] = useState<number>(0);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const params: SimulationParams = useMemo(
     () => ({
@@ -38,6 +43,38 @@ export default function App() {
     () => runDualSimulation(sequence, params),
     [sequence, params]
   );
+
+  const totalSteps = simulation.lru.steps.length;
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setStepIndex(viewMode === 'final' ? Math.max(0, totalSteps - 1) : 0);
+  }, [sequence, params, viewMode, totalSteps]);
+
+  useEffect(() => {
+    if (!isPlaying || viewMode !== 'step') return;
+    const timer = window.setInterval(() => {
+      setStepIndex((prev) => {
+        if (prev >= totalSteps - 1) {
+          setIsPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 350);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, viewMode, totalSteps]);
+
+  const activeIdx =
+    viewMode === 'final'
+      ? Math.max(0, totalSteps - 1)
+      : Math.min(stepIndex, Math.max(0, totalSteps - 1));
+
+  const lruStep: TraceStepSnapshot | undefined = simulation.lru.steps[activeIdx];
+  const mruStep: TraceStepSnapshot | undefined = simulation.mru.steps[activeIdx];
+
+  const lruSets: CacheSetState[] = lruStep ? lruStep.setsSnapshot : simulation.lru.finalSets;
+  const mruSets: CacheSetState[] = mruStep ? mruStep.setsSnapshot : simulation.mru.finalSets;
 
   return (
     <div>
@@ -105,20 +142,84 @@ export default function App() {
             </button>
           </>
         )}
+        {' | '}
+        <label>
+          View:{' '}
+          <select
+            value={viewMode}
+            onChange={(e) => setViewMode(e.target.value as 'step' | 'final')}
+          >
+            <option value="final">Final Memory Snapshot</option>
+            <option value="step">Step-by-Step Animated Trace</option>
+          </select>
+        </label>
       </p>
 
       <p>
         <b>Block Access Sequence ({sequence.length} accesses):</b> {sequence.join(', ')}
       </p>
 
+      {viewMode === 'step' && lruStep && mruStep && (
+        <p>
+          <button
+            type="button"
+            onClick={() => { setIsPlaying(false); setStepIndex(0); }}
+            disabled={activeIdx === 0}
+          >
+            First
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => { setIsPlaying(false); setStepIndex((i) => Math.max(0, i - 1)); }}
+            disabled={activeIdx === 0}
+          >
+            Prev
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => {
+              if (activeIdx >= totalSteps - 1) {
+                setStepIndex(0);
+                setIsPlaying(true);
+              } else {
+                setIsPlaying((p) => !p);
+              }
+            }}
+          >
+            {isPlaying ? 'Pause' : activeIdx >= totalSteps - 1 ? 'Replay' : 'Play'}
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => { setIsPlaying(false); setStepIndex((i) => Math.min(totalSteps - 1, i + 1)); }}
+            disabled={activeIdx >= totalSteps - 1}
+          >
+            Next
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => { setIsPlaying(false); setStepIndex(totalSteps - 1); }}
+            disabled={activeIdx >= totalSteps - 1}
+          >
+            Last
+          </button>
+          {' — '}
+          <b>
+            Step {lruStep.stepNumber} / {totalSteps}
+          </b>
+          : Block {lruStep.blockNumber} (Set {lruStep.setIndex}) | LRU:{' '}
+          {lruStep.isHit ? 'HIT' : 'MISS'} (Way {lruStep.wayIndex}) | MRU:{' '}
+          {mruStep.isHit ? 'HIT' : 'MISS'} (Way {mruStep.wayIndex})
+        </p>
+      )}
+
       <hr />
 
       <h2>Visual Snapshot of Cache Memory State</h2>
       <h3>8-Way BSA + LRU</h3>
-      <BareCacheTable sets={simulation.lru.finalSets} />
+      <BareCacheTable sets={lruSets} activeStep={viewMode === 'step' ? lruStep : undefined} />
 
       <h3>8-Way BSA + MRU</h3>
-      <BareCacheTable sets={simulation.mru.finalSets} />
+      <BareCacheTable sets={mruSets} activeStep={viewMode === 'step' ? mruStep : undefined} />
 
       <hr />
 
@@ -173,7 +274,13 @@ export default function App() {
   );
 }
 
-function BareCacheTable({ sets }: { sets: CacheSetState[] }) {
+function BareCacheTable({
+  sets,
+  activeStep,
+}: {
+  sets: CacheSetState[];
+  activeStep?: TraceStepSnapshot;
+}) {
   const numWays = sets[0]?.ways.length ?? 8;
 
   return (
@@ -192,11 +299,25 @@ function BareCacheTable({ sets }: { sets: CacheSetState[] }) {
             <td>
               <b>Set {set.setIndex}</b>
             </td>
-            {set.ways.map((way) => (
-              <td key={way.wayIndex}>
-                {way.valid ? `Block ${way.blockNumber} (step ${way.lastUsedStep})` : '-'}
-              </td>
-            ))}
+            {set.ways.map((way) => {
+              const isCurrent =
+                activeStep &&
+                activeStep.setIndex === set.setIndex &&
+                activeStep.wayIndex === way.wayIndex;
+
+              return (
+                <td key={way.wayIndex}>
+                  {way.valid ? (
+                    <span>
+                      {isCurrent ? <b>*Block {way.blockNumber}*</b> : `Block ${way.blockNumber}`}{' '}
+                      (step {way.lastUsedStep})
+                    </span>
+                  ) : (
+                    '-'
+                  )}
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>
