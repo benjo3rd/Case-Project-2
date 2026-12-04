@@ -8,6 +8,7 @@ import {
   generateTestCaseSequence,
   runDualSimulation,
 } from './lib/cacheSimulator';
+import { formatTextLog } from './lib/readmeGenerator';
 
 export default function App() {
   const [blockSizeWords, setBlockSizeWords] = useState<number>(16);
@@ -75,6 +76,11 @@ export default function App() {
 
   const lruSets: CacheSetState[] = lruStep ? lruStep.setsSnapshot : simulation.lru.finalSets;
   const mruSets: CacheSetState[] = mruStep ? mruStep.setsSnapshot : simulation.mru.finalSets;
+
+  const textLog = useMemo(
+    () => formatTextLog(simulation, testCase.toUpperCase()),
+    [simulation, testCase]
+  );
 
   return (
     <div>
@@ -270,6 +276,16 @@ export default function App() {
           </tr>
         </tbody>
       </table>
+
+      <hr />
+
+      <h2>Cache Memory Trace Text Log</h2>
+      <textarea
+        readOnly
+        rows={20}
+        cols={110}
+        value={textLog}
+      />
     </div>
   );
 }
